@@ -1,0 +1,76 @@
+/*********************************************************************
+*  CUSTXMIT - CONNECT:DIRECT PROCESS FOR CUSTOMER DATA TRANSFER      *
+*  DEMONSTRATES: SECURE FILE TRANSFER TO PARTNER SYSTEMS             *
+**********************************************************************/
+
+CUSTXMIT PROCESS
+        SNODE=PARTNRNODE
+        SNODEID=(&USERID,&PASSWORD)
+
+/* LOG PROCESS START */
+STEP01   RUN TASK SNODE
+         SYSOPTS="PGMNAME(LOGGER) PARMS('CD PROCESS CUSTXMIT STARTED')"
+
+/* COPY CUSTOMER EXTRACT FILE TO PARTNER */
+STEP02   COPY 
+         FROM (
+            PNODE
+            DSN=PROD.MAINFRM.CUSTOMER.EXTRACT
+            DISP=SHR
+         )
+         TO (
+            SNODE
+            DSN=PARTNER.RECEIVE.CUSTOMER.DATA
+            DISP=(NEW,CATLG,DELETE)
+            SPACE=(CYL,(100,20))
+            UNIT=SYSDA
+            DCB=(RECFM=FB,LRECL=500,BLKSIZE=27500)
+         )
+         COMPRESS EXTENDED
+         CKPT=10M
+         PNODE SYSOPTS="DATATYPE=TEXT XLATE=YES"
+         SNODE SYSOPTS="DATATYPE=TEXT"
+
+/* VERIFY TRANSFER WITH CHECKSUM */
+STEP03   RUN TASK PNODE
+         SYSOPTS="PGMNAME(VERIFY) PARMS('DSN=PROD.MAINFRM.CUSTOMER.EXTRACT')"
+
+/* COPY ACCOUNT DATA */
+STEP04   COPY 
+         FROM (
+            PNODE
+            DSN=PROD.MAINFRM.ACCOUNT.EXTRACT
+            DISP=SHR
+         )
+         TO (
+            SNODE
+            DSN=PARTNER.RECEIVE.ACCOUNT.DATA
+            DISP=(NEW,CATLG,DELETE)
+            SPACE=(CYL,(50,10))
+            UNIT=SYSDA
+         )
+         COMPRESS EXTENDED
+         CKPT=10M
+
+/* SEND CONTROL FILE */
+STEP05   COPY 
+         FROM (
+            PNODE
+            DSN=PROD.MAINFRM.CONTROL.FILE
+            DISP=SHR
+         )
+         TO (
+            SNODE
+            DSN=PARTNER.RECEIVE.CONTROL
+            DISP=(NEW,CATLG,DELETE)
+         )
+
+/* SUBMIT PROCESSING JOB ON PARTNER SYSTEM */
+STEP06   SUBMIT
+         SNODE
+         DSN=PARTNER.JCL.LIBRARY(PROCDATA)
+         SYSOPTS="HOLD=YES"
+
+/* LOG PROCESS COMPLETION */
+STEP07   RUN TASK PNODE
+         SYSOPTS="PGMNAME(LOGGER) PARMS('CD PROCESS CUSTXMIT COMPLETED')"

@@ -1,0 +1,229 @@
+/*********************************************************************
+*  DATATRAN - PL/I DATA TRANSFORMATION PROGRAM                        *
+*  DEMONSTRATES: PL/I PROGRAMMING, FILE I/O, DATA MANIPULATION        *
+**********************************************************************/
+
+DATATRAN: PROCEDURE OPTIONS(MAIN);
+
+   /* DECLARE FILES */
+   DCL INFILE FILE RECORD INPUT;
+   DCL OUTFILE FILE RECORD OUTPUT;
+   DCL LOGFILE FILE STREAM OUTPUT PRINT;
+   DCL ERRFILE FILE RECORD OUTPUT;
+   
+   /* INPUT RECORD STRUCTURE */
+   DCL 1 INPUT_REC,
+         2 CUST_ID        CHAR(10),
+         2 CUST_NAME      CHAR(50),
+         2 CUST_ADDR      CHAR(100),
+         2 CUST_PHONE     CHAR(15),
+         2 CUST_EMAIL     CHAR(50),
+         2 CUST_STATUS    CHAR(1),
+         2 CUST_BALANCE   FIXED DEC(13,2),
+         2 CUST_DATE      CHAR(10),
+         2 FILLER         CHAR(262);
+   
+   /* OUTPUT RECORD STRUCTURE */
+   DCL 1 OUTPUT_REC,
+         2 OUT_CUST_ID    CHAR(10),
+         2 OUT_CUST_NAME  CHAR(50),
+         2 OUT_CUST_ADDR  CHAR(150),
+         2 OUT_BALANCE    CHAR(15),
+         2 OUT_STATUS     CHAR(10),
+         2 OUT_SEGMENT    CHAR(10),
+         2 OUT_DATE       CHAR(10),
+         2 OUT_TIMESTAMP  CHAR(26),
+         2 OUT_FILLER     CHAR(219);
+   
+   /* ERROR RECORD STRUCTURE */
+   DCL 1 ERROR_REC,
+         2 ERR_TIMESTAMP  CHAR(26),
+         2 ERR_CUST_ID    CHAR(10),
+         2 ERR_CODE       CHAR(4),
+         2 ERR_MESSAGE    CHAR(160);
+   
+   /* COUNTERS AND FLAGS */
+   DCL READ_COUNT    FIXED BIN(31) INIT(0);
+   DCL WRITE_COUNT   FIXED BIN(31) INIT(0);
+   DCL ERROR_COUNT   FIXED BIN(31) INIT(0);
+   DCL TOTAL_BALANCE FIXED DEC(15,2) INIT(0);
+   DCL EOF_FLAG      BIT(1) INIT('0'B);
+   
+   /* WORK VARIABLES */
+   DCL WORK_STRING   CHAR(256);
+   DCL WORK_NUMBER   FIXED DEC(15,2);
+   DCL TIMESTAMP     CHAR(26);
+   DCL SEGMENT_NAME  CHAR(10);
+   DCL STATUS_NAME   CHAR(10);
+   
+   /* ERROR CONDITIONS */
+   ON ENDFILE(INFILE) EOF_FLAG = '1'B;
+   ON ERROR BEGIN;
+      PUT FILE(LOGFILE) EDIT
+         (DATETIME(), ' ERROR: UNHANDLED CONDITION')
+         (A, A);
+      PUT FILE(LOGFILE) SKIP;
+      ERROR_COUNT = ERROR_COUNT + 1;
+   END;
+   
+   /* OPEN FILES */
+   OPEN FILE(INFILE);
+   OPEN FILE(OUTFILE);
+   OPEN FILE(LOGFILE);
+   OPEN FILE(ERRFILE);
+   
+   /* GET CURRENT TIMESTAMP */
+   TIMESTAMP = DATETIME();
+   
+   /* LOG START */
+   PUT FILE(LOGFILE) EDIT
+      (TIMESTAMP, ' INFO  | DATATRAN STARTED')
+      (A, A);
+   PUT FILE(LOGFILE) SKIP;
+   
+   /* MAIN PROCESSING LOOP */
+   DO WHILE (^EOF_FLAG);
+      /* READ INPUT RECORD */
+      READ FILE(INFILE) INTO(INPUT_REC);
+      
+      IF ^EOF_FLAG THEN DO;
+         READ_COUNT = READ_COUNT + 1;
+         
+         /* VALIDATE RECORD */
+         IF VALIDATE_RECORD() THEN DO;
+            /* TRANSFORM AND WRITE OUTPUT */
+            CALL TRANSFORM_RECORD();
+            WRITE FILE(OUTFILE) FROM(OUTPUT_REC);
+            WRITE_COUNT = WRITE_COUNT + 1;
+            TOTAL_BALANCE = TOTAL_BALANCE + CUST_BALANCE;
+         END;
+         ELSE DO;
+            /* WRITE ERROR RECORD */
+            WRITE FILE(ERRFILE) FROM(ERROR_REC);
+            ERROR_COUNT = ERROR_COUNT + 1;
+         END;
+         
+         /* LOG PROGRESS EVERY 10000 RECORDS */
+         IF MOD(READ_COUNT, 10000) = 0 THEN DO;
+            TIMESTAMP = DATETIME();
+            PUT FILE(LOGFILE) EDIT
+               (TIMESTAMP, ' INFO  | PROCESSED ', READ_COUNT, ' RECORDS')
+               (A, A, F(10), A);
+            PUT FILE(LOGFILE) SKIP;
+         END;
+      END;
+   END;
+   
+   /* LOG STATISTICS */
+   TIMESTAMP = DATETIME();
+   PUT FILE(LOGFILE) EDIT
+      (TIMESTAMP, ' INFO  | PROCESSING COMPLETE')
+      (A, A);
+   PUT FILE(LOGFILE) SKIP;
+   
+   PUT FILE(LOGFILE) EDIT
+      (TIMESTAMP, ' INFO  | RECORDS READ:    ', READ_COUNT)
+      (A, A, F(12));
+   PUT FILE(LOGFILE) SKIP;
+   
+   PUT FILE(LOGFILE) EDIT
+      (TIMESTAMP, ' INFO  | RECORDS WRITTEN: ', WRITE_COUNT)
+      (A, A, F(12));
+   PUT FILE(LOGFILE) SKIP;
+   
+   PUT FILE(LOGFILE) EDIT
+      (TIMESTAMP, ' INFO  | ERRORS:          ', ERROR_COUNT)
+      (A, A, F(12));
+   PUT FILE(LOGFILE) SKIP;
+   
+   PUT FILE(LOGFILE) EDIT
+      (TIMESTAMP, ' INFO  | TOTAL BALANCE:   ', TOTAL_BALANCE)
+      (A, A, P'$$$,$$$,$$$,$$9V.99');
+   PUT FILE(LOGFILE) SKIP;
+   
+   /* CLOSE FILES */
+   CLOSE FILE(INFILE);
+   CLOSE FILE(OUTFILE);
+   CLOSE FILE(LOGFILE);
+   CLOSE FILE(ERRFILE);
+   
+   /* SET RETURN CODE */
+   IF ERROR_COUNT > 0 THEN
+      RETURN(4);
+   ELSE
+      RETURN(0);
+
+/*-------------------------------------------------------------------*/
+/* VALIDATE_RECORD - VALIDATE INPUT RECORD                           */
+/*-------------------------------------------------------------------*/
+VALIDATE_RECORD: PROCEDURE RETURNS(BIT(1));
+   DCL VALID BIT(1) INIT('1'B);
+   
+   /* VALIDATE CUSTOMER ID */
+   IF CUST_ID = '' | CUST_ID = ' ' THEN DO;
+      ERR_CODE = 'E001';
+      ERR_MESSAGE = 'CUSTOMER ID IS BLANK';
+      VALID = '0'B;
+      RETURN(VALID);
+   END;
+   
+   /* VALIDATE CUSTOMER NAME */
+   IF CUST_NAME = '' | CUST_NAME = ' ' THEN DO;
+      ERR_CODE = 'E002';
+      ERR_MESSAGE = 'CUSTOMER NAME IS BLANK';
+      VALID = '0'B;
+      RETURN(VALID);
+   END;
+   
+   /* VALIDATE STATUS */
+   IF INDEX('AISC', CUST_STATUS) = 0 THEN DO;
+      ERR_CODE = 'E003';
+      ERR_MESSAGE = 'INVALID CUSTOMER STATUS: ' || CUST_STATUS;
+      VALID = '0'B;
+      RETURN(VALID);
+   END;
+   
+   RETURN(VALID);
+END VALIDATE_RECORD;
+
+/*-------------------------------------------------------------------*/
+/* TRANSFORM_RECORD - TRANSFORM INPUT TO OUTPUT FORMAT               */
+/*-------------------------------------------------------------------*/
+TRANSFORM_RECORD: PROCEDURE;
+   
+   /* COPY BASIC FIELDS */
+   OUT_CUST_ID = CUST_ID;
+   OUT_CUST_NAME = CUST_NAME;
+   OUT_CUST_ADDR = CUST_ADDR;
+   OUT_DATE = CUST_DATE;
+   OUT_TIMESTAMP = DATETIME();
+   
+   /* FORMAT BALANCE */
+   PUT STRING(OUT_BALANCE) EDIT(CUST_BALANCE)
+      (P'$$$,$$$,$$9V.99');
+   
+   /* DETERMINE STATUS NAME */
+   SELECT (CUST_STATUS);
+      WHEN ('A') STATUS_NAME = 'ACTIVE    ';
+      WHEN ('I') STATUS_NAME = 'INACTIVE  ';
+      WHEN ('S') STATUS_NAME = 'SUSPENDED ';
+      WHEN ('C') STATUS_NAME = 'CLOSED    ';
+      OTHERWISE  STATUS_NAME = 'UNKNOWN   ';
+   END;
+   OUT_STATUS = STATUS_NAME;
+   
+   /* DETERMINE CUSTOMER SEGMENT */
+   SELECT;
+      WHEN (CUST_BALANCE >= 100000) SEGMENT_NAME = 'PLATINUM  ';
+      WHEN (CUST_BALANCE >= 50000)  SEGMENT_NAME = 'GOLD      ';
+      WHEN (CUST_BALANCE >= 10000)  SEGMENT_NAME = 'SILVER    ';
+      OTHERWISE                     SEGMENT_NAME = 'BRONZE    ';
+   END;
+   OUT_SEGMENT = SEGMENT_NAME;
+   
+   /* CLEAR FILLER */
+   OUT_FILLER = '';
+   
+END TRANSFORM_RECORD;
+
+END DATATRAN;

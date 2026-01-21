@@ -1,0 +1,104 @@
+*********************************************************************
+*  CUSTMAP - BMS MAP DEFINITION FOR CUSTOMER SCREEN                 *
+*  DEMONSTRATES: CICS BMS MAP GENERATION                            *
+*********************************************************************
+CUSTMAPS DFHMSD TYPE=&SYSPARM,                                         X
+               MODE=INOUT,                                             X
+               LANG=COBOL,                                             X
+               CTRL=FREEKB,                                            X
+               STORAGE=AUTO,                                           X
+               TIOAPFX=YES
+*
+*-------------------------------------------------------------------*
+*  CUSTOMER INQUIRY/MAINTENANCE MAP                                  *
+*-------------------------------------------------------------------*
+CUSTMAP  DFHMDI SIZE=(24,80),                                          X
+               LINE=1,                                                 X
+               COLUMN=1,                                               X
+               JUSTIFY=FIRST
+*
+* TITLE LINE
+         DFHMDF POS=(1,1),LENGTH=79,                                   X
+               ATTRB=(ASKIP,BRT),                                      X
+               INITIAL='                CUSTOMER INFORMATION SYSTEM   X
+                                '
+*
+         DFHMDF POS=(2,1),LENGTH=79,                                   X
+               ATTRB=(ASKIP,NORM),                                     X
+               INITIAL='---------------------------------------------X
+               ----------------------------------'
+*
+* CUSTOMER ID FIELD
+         DFHMDF POS=(4,1),LENGTH=12,                                   X
+               ATTRB=(ASKIP,NORM),                                     X
+               INITIAL='CUSTOMER ID:'
+CUSTID   DFHMDF POS=(4,14),LENGTH=10,                                  X
+               ATTRB=(UNPROT,BRT,IC,FSET),                             X
+               JUSTIFY=LEFT
+         DFHMDF POS=(4,25),LENGTH=1,ATTRB=(ASKIP,DRK)
+*
+* CUSTOMER NAME
+         DFHMDF POS=(6,1),LENGTH=12,                                   X
+               ATTRB=(ASKIP,NORM),                                     X
+               INITIAL='NAME:'
+CUSTNAME DFHMDF POS=(6,14),LENGTH=50,                                  X
+               ATTRB=(UNPROT,NORM,FSET)
+         DFHMDF POS=(6,65),LENGTH=1,ATTRB=(ASKIP,DRK)
+*
+* ADDRESS
+         DFHMDF POS=(8,1),LENGTH=12,                                   X
+               ATTRB=(ASKIP,NORM),                                     X
+               INITIAL='ADDRESS:'
+CUSTADDR DFHMDF POS=(8,14),LENGTH=60,                                  X
+               ATTRB=(UNPROT,NORM,FSET)
+         DFHMDF POS=(8,75),LENGTH=1,ATTRB=(ASKIP,DRK)
+*
+* PHONE
+         DFHMDF POS=(10,1),LENGTH=12,                                  X
+               ATTRB=(ASKIP,NORM),                                     X
+               INITIAL='PHONE:'
+CUSTPHON DFHMDF POS=(10,14),LENGTH=15,                                 X
+               ATTRB=(UNPROT,NORM,FSET)
+         DFHMDF POS=(10,30),LENGTH=1,ATTRB=(ASKIP,DRK)
+*
+* EMAIL
+         DFHMDF POS=(10,35),LENGTH=6,                                  X
+               ATTRB=(ASKIP,NORM),                                     X
+               INITIAL='EMAIL:'
+CUSTEMAL DFHMDF POS=(10,42),LENGTH=30,                                 X
+               ATTRB=(UNPROT,NORM,FSET)
+         DFHMDF POS=(10,73),LENGTH=1,ATTRB=(ASKIP,DRK)
+*
+* STATUS
+         DFHMDF POS=(12,1),LENGTH=12,                                  X
+               ATTRB=(ASKIP,NORM),                                     X
+               INITIAL='STATUS:'
+CUSTSTAT DFHMDF POS=(12,14),LENGTH=1,                                  X
+               ATTRB=(UNPROT,NORM,FSET)
+         DFHMDF POS=(12,16),LENGTH=1,ATTRB=(ASKIP,DRK)
+*
+* BALANCE
+         DFHMDF POS=(12,25),LENGTH=8,                                  X
+               ATTRB=(ASKIP,NORM),                                     X
+               INITIAL='BALANCE:'
+CUSTBAL  DFHMDF POS=(12,34),LENGTH=14,                                 X
+               ATTRB=(PROT,BRT),                                       X
+               PICOUT='$$$,$$$,$$9.99'
+         DFHMDF POS=(12,49),LENGTH=1,ATTRB=(ASKIP,DRK)
+*
+* MESSAGE LINE
+         DFHMDF POS=(20,1),LENGTH=79,                                  X
+               ATTRB=(ASKIP,NORM),                                     X
+               INITIAL='---------------------------------------------X
+               ----------------------------------'
+ERRMSG   DFHMDF POS=(21,1),LENGTH=79,                                  X
+               ATTRB=(ASKIP,BRT)
+*
+* PF KEY LINE
+         DFHMDF POS=(23,1),LENGTH=79,                                  X
+               ATTRB=(ASKIP,NORM),                                     X
+               INITIAL='PF1=HELP  PF3=EXIT  PF5=ADD  PF7=UPDATE  PF9=X
+               DELETE  ENTER=INQUIRY'
+*
+         DFHMSD TYPE=FINAL
+         END

@@ -1,0 +1,72 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Mainframe Dependency Graph Schema",
+  "description": "Schema for representing mainframe application dependencies",
+  "version": "1.0.0",
+  "type": "object",
+  "properties": {
+    "metadata": {
+      "type": "object",
+      "properties": {
+        "application_name": { "type": "string" },
+        "version": { "type": "string" },
+        "last_updated": { "type": "string", "format": "date-time" },
+        "owner": { "type": "string" }
+      },
+      "required": ["application_name", "version"]
+    },
+    "nodes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": "string" },
+          "type": {
+            "type": "string",
+            "enum": [
+              "JCL", "COBOL", "COPYBOOK", "PROC", "DB2_TABLE", 
+              "DB2_PROC", "VSAM_FILE", "SEQUENTIAL_FILE", "GDG",
+              "CICS_PROGRAM", "CICS_TRANSACTION", "IMS_DBD", 
+              "IMS_PSB", "IMS_SEGMENT", "ASSEMBLER", "REXX",
+              "CLIST", "SAS_PROGRAM", "PLI_PROGRAM", "FOCUS_REPORT",
+              "CONNECT_DIRECT", "FTP_SCRIPT", "SCHEDULER_JOB",
+              "EXTERNAL_SYSTEM", "LOAD_MODULE"
+            ]
+          },
+          "location": { "type": "string" },
+          "description": { "type": "string" },
+          "attributes": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        },
+        "required": ["id", "name", "type"]
+      }
+    },
+    "edges": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "source": { "type": "string" },
+          "target": { "type": "string" },
+          "relationship": {
+            "type": "string",
+            "enum": [
+              "CALLS", "INCLUDES", "READS", "WRITES", "UPDATES",
+              "EXECUTES", "REFERENCES", "DEPENDS_ON", "TRIGGERS",
+              "TRANSFERS_TO", "RECEIVES_FROM", "SUBMITS"
+            ]
+          },
+          "attributes": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        },
+        "required": ["source", "target", "relationship"]
+      }
+    }
+  },
+  "required": ["metadata", "nodes", "edges"]
+}

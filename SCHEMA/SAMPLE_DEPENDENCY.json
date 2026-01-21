@@ -1,0 +1,209 @@
+{
+  "metadata": {
+    "application_name": "CUSTOMER_PROCESSING",
+    "version": "1.0.0",
+    "last_updated": "2026-01-21T00:00:00Z",
+    "owner": "MAINFRAME_TEAM"
+  },
+  "nodes": [
+    {
+      "id": "JOB_MASTERJB",
+      "name": "MASTERJB",
+      "type": "JCL",
+      "location": "JCL/MASTERJB.jcl",
+      "description": "Master batch processing job"
+    },
+    {
+      "id": "PGM_CUSTEXTR",
+      "name": "CUSTEXTR",
+      "type": "COBOL",
+      "location": "COBOL/CUSTEXTR.cbl",
+      "description": "Customer extraction program",
+      "attributes": {
+        "language": "COBOL",
+        "db2_enabled": true
+      }
+    },
+    {
+      "id": "PGM_CICSPROG",
+      "name": "CICSPROG",
+      "type": "CICS_PROGRAM",
+      "location": "COBOL/CICSPROG.cbl",
+      "description": "CICS online transaction program"
+    },
+    {
+      "id": "PGM_IMSBATCH",
+      "name": "IMSBATCH",
+      "type": "COBOL",
+      "location": "COBOL/IMSBATCH.cbl",
+      "description": "IMS batch processing program"
+    },
+    {
+      "id": "CPY_CUSTREC",
+      "name": "CUSTREC",
+      "type": "COPYBOOK",
+      "location": "COPYBOOK/CUSTREC.cpy",
+      "description": "Customer record copybook"
+    },
+    {
+      "id": "CPY_WSCOPY",
+      "name": "WSCOPY",
+      "type": "COPYBOOK",
+      "location": "COPYBOOK/WSCOPY.cpy",
+      "description": "Working storage common copybook"
+    },
+    {
+      "id": "DB2_CUSTOMER",
+      "name": "CUSTDB.CUSTOMER",
+      "type": "DB2_TABLE",
+      "location": "DB2/CUSTDCLG.sql",
+      "description": "Customer master table"
+    },
+    {
+      "id": "DB2_ACCOUNT",
+      "name": "CUSTDB.ACCOUNT",
+      "type": "DB2_TABLE",
+      "location": "DB2/ACCTDCLG.sql",
+      "description": "Account table"
+    },
+    {
+      "id": "VSAM_CUSTMAST",
+      "name": "PROD.MAINFRM.VSAM.CUSTMAST",
+      "type": "VSAM_FILE",
+      "location": "VSAM/CUSTKSDS.ctl",
+      "description": "Customer master VSAM KSDS"
+    },
+    {
+      "id": "IMS_CUSTDB",
+      "name": "CUSTDB",
+      "type": "IMS_DBD",
+      "location": "IMS/CUSTDBD.dbd",
+      "description": "IMS Customer database"
+    },
+    {
+      "id": "IMS_CUSTPSB",
+      "name": "CUSTPSB",
+      "type": "IMS_PSB",
+      "location": "IMS/CUSTPSB.psb",
+      "description": "IMS Customer PSB"
+    },
+    {
+      "id": "PROC_DSNCOBOL",
+      "name": "DSNCOBOL",
+      "type": "PROC",
+      "location": "PROC/DSNCOBOL.prc",
+      "description": "DB2 COBOL execution procedure"
+    },
+    {
+      "id": "REXX_MAINEXEC",
+      "name": "MAINEXEC",
+      "type": "REXX",
+      "location": "REXX/MAINEXEC.rexx",
+      "description": "Main REXX executive"
+    },
+    {
+      "id": "SAS_CUSTRPT",
+      "name": "CUSTRPT",
+      "type": "SAS_PROGRAM",
+      "location": "SAS/CUSTRPT.sas",
+      "description": "Customer report SAS program"
+    },
+    {
+      "id": "PLI_DATATRAN",
+      "name": "DATATRAN",
+      "type": "PLI_PROGRAM",
+      "location": "PLI/DATATRAN.pli",
+      "description": "PL/I data transformation"
+    },
+    {
+      "id": "CD_CUSTXMIT",
+      "name": "CUSTXMIT",
+      "type": "CONNECT_DIRECT",
+      "location": "CONNECT-DIRECT/CUSTXMIT.cdp",
+      "description": "Connect:Direct transfer process"
+    },
+    {
+      "id": "EXT_PARTNER",
+      "name": "PARTNER_SYSTEM",
+      "type": "EXTERNAL_SYSTEM",
+      "description": "External partner receiving system"
+    }
+  ],
+  "edges": [
+    {
+      "source": "JOB_MASTERJB",
+      "target": "PGM_CUSTEXTR",
+      "relationship": "EXECUTES"
+    },
+    {
+      "source": "JOB_MASTERJB",
+      "target": "PROC_DSNCOBOL",
+      "relationship": "CALLS"
+    },
+    {
+      "source": "PGM_CUSTEXTR",
+      "target": "CPY_CUSTREC",
+      "relationship": "INCLUDES"
+    },
+    {
+      "source": "PGM_CUSTEXTR",
+      "target": "CPY_WSCOPY",
+      "relationship": "INCLUDES"
+    },
+    {
+      "source": "PGM_CUSTEXTR",
+      "target": "DB2_CUSTOMER",
+      "relationship": "READS"
+    },
+    {
+      "source": "PGM_CUSTEXTR",
+      "target": "VSAM_CUSTMAST",
+      "relationship": "UPDATES"
+    },
+    {
+      "source": "PGM_CICSPROG",
+      "target": "DB2_CUSTOMER",
+      "relationship": "READS"
+    },
+    {
+      "source": "PGM_CICSPROG",
+      "target": "DB2_CUSTOMER",
+      "relationship": "UPDATES"
+    },
+    {
+      "source": "PGM_IMSBATCH",
+      "target": "IMS_CUSTPSB",
+      "relationship": "REFERENCES"
+    },
+    {
+      "source": "IMS_CUSTPSB",
+      "target": "IMS_CUSTDB",
+      "relationship": "REFERENCES"
+    },
+    {
+      "source": "JOB_MASTERJB",
+      "target": "REXX_MAINEXEC",
+      "relationship": "EXECUTES"
+    },
+    {
+      "source": "JOB_MASTERJB",
+      "target": "SAS_CUSTRPT",
+      "relationship": "EXECUTES"
+    },
+    {
+      "source": "JOB_MASTERJB",
+      "target": "PLI_DATATRAN",
+      "relationship": "EXECUTES"
+    },
+    {
+      "source": "JOB_MASTERJB",
+      "target": "CD_CUSTXMIT",
+      "relationship": "TRIGGERS"
+    },
+    {
+      "source": "CD_CUSTXMIT",
+      "target": "EXT_PARTNER",
+      "relationship": "TRANSFERS_TO"
+    }
+  ]
+}

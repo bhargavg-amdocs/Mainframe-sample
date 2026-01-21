@@ -1,0 +1,21 @@
+//*********************************************************************
+//*  CDPROC - CONNECT:DIRECT FILE TRANSFER PROCEDURE                   *
+//*  INITIATES SECURE FILE TRANSFERS TO PARTNER SYSTEMS                *
+//*********************************************************************
+//CDPROC   PROC PROCESS='PROCESS',
+//         CDHLQ='CONNECT.DIRECT',
+//         NODE='PRODNODE'
+//*
+//CDSTEP   EXEC PGM=DMCHLPGM,REGION=0M
+//STEPLIB  DD  DSN=&CDHLQ..SDGALINK,DISP=SHR
+//SYSPRINT DD  SYSOUT=*
+//SYSUDUMP DD  SYSOUT=*
+//CDLOG    DD  DSN=PROD.MAINFRM.CD.LOG,DISP=MOD
+//DMPRINT  DD  SYSOUT=*
+//DMPUBKEY DD  DSN=&CDHLQ..PUBKEYS,DISP=SHR
+//DMPVTKEY DD  DSN=&CDHLQ..PVTKEYS,DISP=SHR
+//NETMAP   DD  DSN=&CDHLQ..NETMAP,DISP=SHR
+//SYSIN    DD  DSN=PROD.MAINFRM.CD.PROCESS(&PROCESS),DISP=SHR
+//*
+//         PEND
+//*

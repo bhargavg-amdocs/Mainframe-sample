@@ -1,0 +1,131 @@
+/* REXX ****************************************************************
+*  MAINEXEC - MAIN REXX EXECUTIVE FOR DYNAMIC PROCESSING              *
+*  DEMONSTRATES: REXX PROGRAMMING, FILE I/O, LOGGING                  *
+*  PROCESSES INPUT FILE AND GENERATES FORMATTED OUTPUT                *
+*******************************************************************/
+
+/* INITIALIZE VARIABLES */
+PARSE SOURCE . . EXECNAME .
+SAY 'STARTING REXX EXEC:' EXECNAME
+SAY 'DATE/TIME:' DATE('S') TIME()
+
+/* DEFINE LOG FILE */
+LOGFILE = 'LOGDD'
+CALL WRITELOG 'INFO', 'REXX PROCESSING STARTED'
+
+/* OPEN INPUT AND OUTPUT FILES */
+"EXECIO * DISKR INFILE (STEM INPUT. FINIS"
+IF RC <> 0 THEN DO
+   CALL WRITELOG 'ERROR', 'FAILED TO READ INPUT FILE RC='RC
+   EXIT 8
+END
+
+CALL WRITELOG 'INFO', 'READ' INPUT.0 'RECORDS FROM INPUT FILE'
+
+/* INITIALIZE COUNTERS */
+READCNT = 0
+WRITECNT = 0
+ERRCNT = 0
+TOTALAMT = 0
+
+/* PROCESS EACH INPUT RECORD */
+DO I = 1 TO INPUT.0
+   READCNT = READCNT + 1
+   
+   /* PARSE INPUT RECORD */
+   PARSE VAR INPUT.I CUSTID 1 . 11 CUSTNAME 61 BALANCE 76 STATUS 77 .
+   
+   /* VALIDATE RECORD */
+   IF CUSTID = '' THEN DO
+      ERRCNT = ERRCNT + 1
+      CALL WRITELOG 'WARN', 'BLANK CUSTOMER ID AT RECORD' I
+      ITERATE
+   END
+   
+   /* CLEAN UP FIELDS */
+   CUSTID = STRIP(CUSTID)
+   CUSTNAME = STRIP(CUSTNAME)
+   BALANCE = STRIP(BALANCE)
+   STATUS = STRIP(STATUS)
+   
+   /* VALIDATE BALANCE */
+   IF DATATYPE(BALANCE, 'N') = 0 THEN DO
+      ERRCNT = ERRCNT + 1
+      CALL WRITELOG 'WARN', 'INVALID BALANCE FOR CUSTOMER' CUSTID
+      BALANCE = 0
+   END
+   
+   /* ACCUMULATE TOTALS */
+   TOTALAMT = TOTALAMT + BALANCE
+   
+   /* FORMAT OUTPUT RECORD */
+   OUTPUT.WRITECNT = FORMAT_RECORD(CUSTID, CUSTNAME, BALANCE, STATUS)
+   WRITECNT = WRITECNT + 1
+   
+   /* LOG EVERY 1000 RECORDS */
+   IF READCNT // 1000 = 0 THEN DO
+      CALL WRITELOG 'INFO', 'PROCESSED' READCNT 'RECORDS'
+   END
+END
+
+/* SET OUTPUT STEM COUNT */
+OUTPUT.0 = WRITECNT
+
+/* WRITE OUTPUT FILE */
+"EXECIO" WRITECNT "DISKW OUTFILE (STEM OUTPUT. FINIS"
+IF RC <> 0 THEN DO
+   CALL WRITELOG 'ERROR', 'FAILED TO WRITE OUTPUT FILE RC='RC
+   EXIT 8
+END
+
+/* WRITE SUMMARY STATISTICS */
+CALL WRITELOG 'INFO', 'PROCESSING COMPLETE'
+CALL WRITELOG 'INFO', 'RECORDS READ:   ' || RIGHT(READCNT, 10)
+CALL WRITELOG 'INFO', 'RECORDS WRITTEN:' || RIGHT(WRITECNT, 10)
+CALL WRITELOG 'INFO', 'ERRORS:         ' || RIGHT(ERRCNT, 10)
+CALL WRITELOG 'INFO', 'TOTAL AMOUNT:   ' || RIGHT(FORMAT(TOTALAMT,12,2), 15)
+
+SAY 'REXX EXEC COMPLETED SUCCESSFULLY'
+EXIT 0
+
+/*-------------------------------------------------------------------*/
+/* FORMAT_RECORD - FORMAT OUTPUT RECORD                              */
+/*-------------------------------------------------------------------*/
+FORMAT_RECORD: PROCEDURE
+   ARG P_CUSTID, P_CUSTNAME, P_BALANCE, P_STATUS
+   
+   /* BUILD FORMATTED RECORD */
+   OUTREC = LEFT(P_CUSTID, 10) || '|' ||,
+            LEFT(P_CUSTNAME, 50) || '|' ||,
+            RIGHT(FORMAT(P_BALANCE, 12, 2), 15) || '|' ||,
+            P_STATUS || '|' ||,
+            DATE('S') || '|' ||,
+            TIME()
+   
+   RETURN OUTREC
+
+/*-------------------------------------------------------------------*/
+/* WRITELOG - WRITE LOG ENTRY                                        */
+/*-------------------------------------------------------------------*/
+WRITELOG: PROCEDURE EXPOSE LOGFILE
+   ARG P_LEVEL, P_MESSAGE
+   
+   /* FORMAT LOG ENTRY */
+   LOGENTRY = DATE('S') TIME() '|' LEFT(P_LEVEL, 5) '|' P_MESSAGE
+   
+   /* WRITE TO LOG FILE */
+   PUSH LOGENTRY
+   "EXECIO 1 DISKW" LOGFILE
+   
+   /* ALSO DISPLAY */
+   SAY LOGENTRY
+   
+   RETURN 0
+
+/*-------------------------------------------------------------------*/
+/* ERROR HANDLING                                                    */
+/*-------------------------------------------------------------------*/
+SYNTAX:
+ERROR:
+   CALL WRITELOG 'ERROR', 'REXX ERROR AT LINE' SIGL ':' ERRORTEXT(RC)
+   EXIT 16

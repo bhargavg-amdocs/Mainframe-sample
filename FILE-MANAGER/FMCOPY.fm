@@ -1,0 +1,112 @@
+/********************************************************************
+*  FMCOPY - IBM FILE MANAGER COPY UTILITY                           *
+*  DEMONSTRATES: FILE MANAGER DATA MANIPULATION                     *
+********************************************************************/
+
+$$FILEMGR JOB CARD
+//FMCOPY   JOB (ACCT),'FM COPY',CLASS=A,MSGCLASS=X
+//*
+//*------------------------------------------------------------------*
+//* FILE MANAGER COPY WITH FIELD SELECTION AND TRANSFORMATION       *
+//*------------------------------------------------------------------*
+//STEP1    EXEC PGM=FILEMGR
+//STEPLIB  DD  DSN=FMN.SFMNMOD1,DISP=SHR
+//SYSPRINT DD  SYSOUT=*
+//SYSOUT   DD  SYSOUT=*
+//*
+//INPUT    DD  DSN=PROD.MAINFRM.CUSTOMER.MASTER,DISP=SHR
+//OUTPUT   DD  DSN=PROD.MAINFRM.CUSTOMER.EXTRACT,
+//             DISP=(NEW,CATLG,DELETE),
+//             SPACE=(CYL,(50,10),RLSE),
+//             DCB=(RECFM=FB,LRECL=500,BLKSIZE=0)
+//*
+//SYSIN    DD  *
+$$COPY
+  FROM INPUT
+  TO OUTPUT
+  TEMPLATE CUSTREC
+  
+  /* SELECT SPECIFIC FIELDS */
+  SELECT
+    CUST_ID
+    CUST_NAME
+    CUST_ADDR
+    CUST_PHONE
+    CUST_EMAIL
+    CUST_STATUS
+    CUST_BALANCE
+    
+  /* APPLY TRANSFORMATIONS */
+  CHANGE
+    CUST_NAME = UPPER(CUST_NAME)
+    CUST_EMAIL = LOWER(CUST_EMAIL)
+    CUST_BALANCE = CUST_BALANCE * 1.05
+    
+  /* APPLY FILTERS */
+  WHERE
+    CUST_STATUS = 'A'
+    AND CUST_BALANCE > 0
+    
+  /* SORT OUTPUT */
+  SORT
+    CUST_ID ASC
+$$END
+/*
+//*
+//*------------------------------------------------------------------*
+//* FILE MANAGER DATA COMPARE                                       *
+//*------------------------------------------------------------------*
+//STEP2    EXEC PGM=FILEMGR
+//STEPLIB  DD  DSN=FMN.SFMNMOD1,DISP=SHR
+//SYSPRINT DD  SYSOUT=*
+//SYSOUT   DD  SYSOUT=*
+//*
+//OLD      DD  DSN=PROD.MAINFRM.CUSTOMER.MASTER.OLD,DISP=SHR
+//NEW      DD  DSN=PROD.MAINFRM.CUSTOMER.MASTER,DISP=SHR
+//DIFFOUT  DD  DSN=PROD.MAINFRM.CUSTOMER.DIFF,
+//             DISP=(NEW,CATLG,DELETE),
+//             SPACE=(CYL,(10,5),RLSE)
+//*
+//SYSIN    DD  *
+$$COMPARE
+  OLD OLD
+  NEW NEW
+  KEY CUST_ID
+  OUTPUT DIFFOUT
+  
+  REPORT
+    ADDED
+    DELETED
+    CHANGED
+    UNCHANGED COUNT
+$$END
+/*
+//*
+//*------------------------------------------------------------------*
+//* FILE MANAGER PRINT UTILITY                                      *
+//*------------------------------------------------------------------*
+//STEP3    EXEC PGM=FILEMGR
+//STEPLIB  DD  DSN=FMN.SFMNMOD1,DISP=SHR
+//SYSPRINT DD  SYSOUT=*
+//*
+//INPUT    DD  DSN=PROD.MAINFRM.CUSTOMER.EXTRACT,DISP=SHR
+//*
+//SYSIN    DD  *
+$$PRINT
+  FROM INPUT
+  TEMPLATE CUSTREC
+  
+  /* PRINT OPTIONS */
+  FORMAT HEX
+  LINES 60
+  
+  /* RECORD SELECTION */
+  RANGE 1 100
+  
+  /* FIELD SELECTION */
+  FIELDS
+    CUST_ID
+    CUST_NAME
+    CUST_BALANCE
+$$END
+/*

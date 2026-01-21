@@ -1,0 +1,57 @@
+*********************************************************************
+*  CUSTDBD - IMS DATABASE DEFINITION FOR CUSTOMER DATABASE          *
+*  DEMONSTRATES: IMS DBD MACRO DEFINITIONS                          *
+*********************************************************************
+         PRINT NOGEN
+         DBD   NAME=CUSTDB,ACCESS=(HISAM,VSAM)
+*
+*-------------------------------------------------------------------*
+*  CUSTOMER SEGMENT - ROOT SEGMENT                                   *
+*-------------------------------------------------------------------*
+         SEGM  NAME=CUSTSEG,PARENT=0,BYTES=300,                        X
+               FREQ=10000,POINTER=TWINBWD
+*
+         FIELD NAME=(CUSTKEY,SEQ,U),BYTES=10,START=1,TYPE=C
+         FIELD NAME=CUSTNAME,BYTES=50,START=11,TYPE=C
+         FIELD NAME=CUSTADDR,BYTES=100,START=61,TYPE=C
+         FIELD NAME=CUSTPHON,BYTES=15,START=161,TYPE=C
+         FIELD NAME=CUSTEMAL,BYTES=50,START=176,TYPE=C
+         FIELD NAME=CUSTSTAT,BYTES=1,START=226,TYPE=C
+         FIELD NAME=CUSTTYPE,BYTES=2,START=227,TYPE=C
+         FIELD NAME=CUSTBAL,BYTES=8,START=229,TYPE=P
+         FIELD NAME=CUSTREGN,BYTES=4,START=237,TYPE=C
+*
+*-------------------------------------------------------------------*
+*  ACCOUNT SEGMENT - CHILD OF CUSTOMER                               *
+*-------------------------------------------------------------------*
+         SEGM  NAME=ACCTSEG,PARENT=((CUSTSEG,SNGL)),BYTES=150,         X
+               FREQ=5,POINTER=(TWINBWD,PAIRED)
+*
+         FIELD NAME=(ACCTKEY,SEQ,U),BYTES=15,START=1,TYPE=C
+         FIELD NAME=ACCTTYPE,BYTES=2,START=16,TYPE=C
+         FIELD NAME=ACCTSTAT,BYTES=1,START=18,TYPE=C
+         FIELD NAME=ACCTBAL,BYTES=8,START=19,TYPE=P
+         FIELD NAME=ACCTDATE,BYTES=10,START=27,TYPE=C
+         FIELD NAME=ACCTLAST,BYTES=26,START=37,TYPE=C
+*
+*-------------------------------------------------------------------*
+*  TRANSACTION SEGMENT - CHILD OF ACCOUNT                            *
+*-------------------------------------------------------------------*
+         SEGM  NAME=TRANSSEG,PARENT=((ACCTSEG,SNGL)),BYTES=100,        X
+               FREQ=100,POINTER=TWINBWD
+*
+         FIELD NAME=(TRANSKEY,SEQ,U),BYTES=20,START=1,TYPE=C
+         FIELD NAME=TRANSTYP,BYTES=2,START=21,TYPE=C
+         FIELD NAME=TRANSAMT,BYTES=8,START=23,TYPE=P
+         FIELD NAME=TRANSDTE,BYTES=10,START=31,TYPE=C
+         FIELD NAME=TRANSDSC,BYTES=50,START=41,TYPE=C
+*
+*-------------------------------------------------------------------*
+*  DATASET DEFINITIONS                                               *
+*-------------------------------------------------------------------*
+         DATASET DD1=CUSTDB,DEVICE=3390,SIZE=(4096)
+         DATASET DD1=CUSTDBX,DEVICE=3390,SIZE=(2048)
+*
+         DBDGEN
+         FINISH
+         END

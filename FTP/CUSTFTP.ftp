@@ -1,0 +1,34 @@
+*********************************************************************
+*  CUSTFTP - FTP SCRIPT FOR CUSTOMER DATA TRANSFER                   *
+*  DEMONSTRATES: FTP FILE TRANSFER TO EXTERNAL SYSTEMS               *
+*********************************************************************
+* FTP COMMANDS FOR BATCH EXECUTION
+*
+* SET FTP MODE
+ascii
+*
+* SET QUOTE COMMANDS FOR MVS
+quote site recfm=fb lrecl=500 blksize=27500
+quote site cylinders primary=100 secondary=20
+*
+* NAVIGATE TO TARGET DIRECTORY
+cd /data/customer/incoming
+*
+* UPLOAD CUSTOMER EXTRACT FILE
+put 'PROD.MAINFRM.CUSTOMER.EXTRACT' customer_extract.dat
+*
+* VERIFY UPLOAD
+dir customer_extract.dat
+*
+* UPLOAD ACCOUNT DATA
+put 'PROD.MAINFRM.ACCOUNT.EXTRACT' account_extract.dat
+*
+* UPLOAD CONTROL FILE
+put 'PROD.MAINFRM.CONTROL.FILE' control.ctl
+*
+* LIST ALL UPLOADED FILES
+ls -la *.dat
+ls -la *.ctl
+*
+* CLOSE CONNECTION
+quit

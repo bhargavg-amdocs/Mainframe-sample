@@ -1,0 +1,49 @@
+#!/bin/bash
+#********************************************************************
+#  SFTPSCPT - SECURE FTP SCRIPT FOR SENSITIVE DATA                  
+#  DEMONSTRATES: SFTP WITH KEY AUTHENTICATION                       
+#********************************************************************
+
+# ENVIRONMENT VARIABLES
+REMOTE_HOST="partner.example.com"
+REMOTE_USER="dataexchange"
+REMOTE_DIR="/data/customer/incoming"
+LOCAL_DIR="/data/exports"
+KEY_FILE="/secure/keys/partner_key"
+LOG_FILE="/logs/sftp_transfer.log"
+
+# FUNCTION: LOG MESSAGE
+log_message() {
+    echo "$(date '+%Y-%m-%d %H:%M:%S') | $1" >> $LOG_FILE
+}
+
+log_message "SFTP TRANSFER STARTED"
+
+# CREATE BATCH COMMAND FILE
+cat > /tmp/sftp_batch.cmd << EOF
+cd $REMOTE_DIR
+lcd $LOCAL_DIR
+put customer_extract.dat
+put account_extract.dat
+put control.ctl
+chmod 644 customer_extract.dat
+chmod 644 account_extract.dat
+chmod 644 control.ctl
+ls -la
+bye
+EOF
+
+# EXECUTE SFTP WITH KEY AUTHENTICATION
+sftp -b /tmp/sftp_batch.cmd -i $KEY_FILE $REMOTE_USER@$REMOTE_HOST >> $LOG_FILE 2>&1
+RC=$?
+
+if [ $RC -eq 0 ]; then
+    log_message "SFTP TRANSFER COMPLETED SUCCESSFULLY"
+else
+    log_message "SFTP TRANSFER FAILED RC=$RC"
+fi
+
+# CLEANUP
+rm -f /tmp/sftp_batch.cmd
+
+exit $RC

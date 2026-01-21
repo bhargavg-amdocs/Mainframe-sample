@@ -1,0 +1,40 @@
+*********************************************************************
+*  CUSTPSB - IMS PROGRAM SPECIFICATION BLOCK FOR CUSTOMER           *
+*  DEMONSTRATES: IMS PSB MACRO DEFINITIONS                          *
+*********************************************************************
+         PRINT NOGEN
+*
+*-------------------------------------------------------------------*
+*  PCB FOR CUSTOMER DATABASE - FULL FUNCTION                         *
+*-------------------------------------------------------------------*
+         PCB   TYPE=DB,DBDNAME=CUSTDB,PROCOPT=A,KEYLEN=45
+*
+         SENSEG NAME=CUSTSEG,PARENT=0,PROCOPT=A
+         SENSEG NAME=ACCTSEG,PARENT=CUSTSEG,PROCOPT=A
+         SENSEG NAME=TRANSSEG,PARENT=ACCTSEG,PROCOPT=G
+*
+*-------------------------------------------------------------------*
+*  PCB FOR CUSTOMER DATABASE - READ ONLY                             *
+*-------------------------------------------------------------------*
+         PCB   TYPE=DB,DBDNAME=CUSTDB,PROCOPT=G,KEYLEN=45
+*
+         SENSEG NAME=CUSTSEG,PARENT=0,PROCOPT=G
+         SENSEG NAME=ACCTSEG,PARENT=CUSTSEG,PROCOPT=G
+         SENSEG NAME=TRANSSEG,PARENT=ACCTSEG,PROCOPT=G
+*
+*-------------------------------------------------------------------*
+*  ALTERNATE PCB FOR SECONDARY INDEX ACCESS                          *
+*-------------------------------------------------------------------*
+         PCB   TYPE=DB,DBDNAME=CUSTDB,PROCOPT=G,KEYLEN=50,             X
+               PROCSEQ=NAMEIX
+*
+         SENSEG NAME=CUSTSEG,PARENT=0,PROCOPT=G,INDICES=NAMEIX
+         SENSEG NAME=ACCTSEG,PARENT=CUSTSEG,PROCOPT=G
+*
+*-------------------------------------------------------------------*
+*  I/O PCB FOR MESSAGES (IMS DC)                                     *
+*-------------------------------------------------------------------*
+         PCB   TYPE=TP
+*
+         PSBGEN LANG=COBOL,PSBNAME=CUSTPSB,CMPAT=YES
+         END

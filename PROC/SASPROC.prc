@@ -1,0 +1,22 @@
+//*********************************************************************
+//*  SASPROC - SAS EXECUTION PROCEDURE                                 *
+//*  RUNS SAS PROGRAMS FOR REPORTING AND ANALYTICS                     *
+//*********************************************************************
+//SASPROC  PROC SASPROG='SASPROG',
+//         SASHLQ='SAS.V94',
+//         WORK='(CYL,(100,50),RLSE)'
+//*
+//SASSTEP  EXEC PGM=SASBAT,REGION=0M
+//STEPLIB  DD  DSN=&SASHLQ..LIBRARY,DISP=SHR
+//CONFIG   DD  DSN=&SASHLQ..CONFIG,DISP=SHR
+//SASAUTOS DD  DSN=PROD.MAINFRM.SAS.MACROS,DISP=SHR
+//SASMSG   DD  DSN=&SASHLQ..SASMSG,DISP=SHR
+//SASHELP  DD  DSN=&SASHLQ..SASHELP,DISP=SHR
+//WORK     DD  SPACE=&WORK,UNIT=SYSDA
+//SASLOG   DD  SYSOUT=*
+//SASLIST  DD  SYSOUT=*
+//SYSPRINT DD  SYSOUT=*
+//SYSIN    DD  DSN=PROD.MAINFRM.SAS.PROGRAMS(&SASPROG),DISP=SHR
+//*
+//         PEND
+//*

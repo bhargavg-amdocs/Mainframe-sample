@@ -1,0 +1,58 @@
+)ATTR DEFAULT(%+_)
+ % TYPE(TEXT) INTENS(HIGH)
+ + TYPE(TEXT) INTENS(LOW)
+ _ TYPE(INPUT) INTENS(HIGH) CAPS(ON)
+ # TYPE(OUTPUT) INTENS(HIGH)
+ @ TYPE(OUTPUT) INTENS(LOW)
+ 
+)BODY EXPAND(\\)
+%\-\  CUSTOMER INFORMATION SYSTEM  \-\
+%COMMAND ===>_ZCMD                                                             +
++
++  CUSTOMER INQUIRY AND MAINTENANCE
++
++  CUSTOMER ID:  _CUSTID   +
++
++  %-\ CUSTOMER DETAILS \-\+
++
++  NAME:         #CUSTNAME                                         +
++
++  ADDRESS:      #CUSTADDR                                         +
++              +#CUSTAD2                                           +
++              +#CUSTCITY                    +#CUSTST+#CUSTZIP     +
++
++  PHONE:        #CUSTPHON      +   EMAIL:    #CUSTEML             +
++
++  STATUS:       #CUSTSTAT+   TYPE:     #CUSTTYP+   RATING: #CUSTRAT+
++
++  BALANCE:      #CUSTBAL       +   CREDIT LIMIT: #CUSTCRL         +
++
++  REGION:       #CUSTREG +   TERRITORY: #CUSTTER+  SALES REP: #CUSTSRP+
++
++  CREATED:      #CUSTCDT +   LAST UPDATE: #CUSTLUD+
++
++  %-\ ACTIONS \-\+
++  %PF1+=HELP  %PF3+=EXIT  %PF5+=ADD  %PF7+=UPDATE  %PF9+=DELETE
++
++  @ERRMSG                                                          +
+)INIT
+  .CURSOR = CUSTID
+  &ERRMSG = ' '
+  IF (&CUSTID = ' ')
+     &ERRMSG = 'ENTER CUSTOMER ID AND PRESS ENTER'
+)PROC
+  IF (&ZCMD = ' ')
+     IF (&CUSTID ¬= ' ')
+        &ACTION = 'INQUIRY'
+  
+  IF (&ZCMD = 'ADD','A')
+     &ACTION = 'ADD'
+  
+  IF (&ZCMD = 'UPD','UPDATE','U')
+     &ACTION = 'UPDATE'
+  
+  IF (&ZCMD = 'DEL','DELETE','D')
+     &ACTION = 'DELETE'
+  
+  VER (&CUSTID,NB,MSG=CUST001)
+)END
